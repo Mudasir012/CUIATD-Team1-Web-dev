@@ -28,3 +28,7 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Generated submission archive
+submission/
+

@@ -33,24 +33,23 @@ export default function ProfilePage() {
   }, [id]);
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8">
+    <div className="mx-auto max-w-2xl">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-slate-900">Employee Profile</h1>
-          <p className="mt-1 text-sm text-slate-600">Record ID: {id || 1}</p>
+          <p className="mt-1 text-sm text-slate-500">Record ID #{id || 1}</p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500">Switch ID:</span>
+        <div className="flex items-center gap-1.5">
           {[1, 2, 3].map((empId) => (
             <button
               key={empId}
               type="button"
               onClick={() => navigate(`/profile/${empId}`)}
-              className={`rounded border px-2.5 py-1 text-xs font-medium ${
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                 String(id) === String(empId)
-                  ? 'border-blue-700 bg-blue-700 text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  ? 'bg-[#111827] text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
               #{empId}
@@ -62,41 +61,41 @@ export default function ProfilePage() {
       {loading ? (
         <p className="mt-6 text-sm text-slate-500">Loading profile...</p>
       ) : error ? (
-        <div className="mt-6 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       ) : (
-        <div className="mt-6 rounded border border-slate-200 bg-white p-6">
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="mt-6 rounded-2xl border border-slate-200/80 bg-white p-6">
+          <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
-              <dt className="text-xs text-slate-500">Employee ID</dt>
-              <dd className="mt-0.5 font-mono text-sm text-slate-900">{profile?.id}</dd>
+              <dt className="text-xs text-slate-400">Employee ID</dt>
+              <dd className="mt-1 font-mono text-sm text-slate-900">{profile?.id}</dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Username</dt>
-              <dd className="mt-0.5 font-mono text-sm text-slate-900">{profile?.username}</dd>
+              <dt className="text-xs text-slate-400">Username</dt>
+              <dd className="mt-1 font-mono text-sm text-slate-900">{profile?.username}</dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Display name</dt>
-              <dd className="mt-0.5 text-sm font-medium text-slate-900">{profile?.display_name}</dd>
+              <dt className="text-xs text-slate-400">Display name</dt>
+              <dd className="mt-1 text-sm font-medium text-slate-900">{profile?.display_name}</dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Email</dt>
-              <dd className="mt-0.5 text-sm text-slate-900">{profile?.email}</dd>
+              <dt className="text-xs text-slate-400">Email</dt>
+              <dd className="mt-1 text-sm text-slate-900">{profile?.email}</dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Role</dt>
-              <dd className="mt-0.5 text-sm text-slate-900">{profile?.role}</dd>
+              <dt className="text-xs text-slate-400">Role</dt>
+              <dd className="mt-1 text-sm text-slate-900">{profile?.role}</dd>
             </div>
             {profile?.marker && (
               <div>
-                <dt className="text-xs text-slate-500">Profile marker</dt>
-                <dd className="mt-0.5 font-mono text-sm text-slate-900">{profile.marker}</dd>
+                <dt className="text-xs text-slate-400">Profile marker</dt>
+                <dd className="mt-1 font-mono text-sm text-slate-900">{profile.marker}</dd>
               </div>
             )}
           </dl>
         </div>
       )}
-    </main>
+    </div>
   );
 }

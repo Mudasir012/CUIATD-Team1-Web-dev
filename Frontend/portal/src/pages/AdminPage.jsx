@@ -25,28 +25,28 @@ export default function AdminPage() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8">
+    <div className="mx-auto max-w-2xl">
       <h1 className="text-xl font-semibold text-slate-900">Admin Console</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-slate-500">
         Restricted to users with the administrator role.
       </p>
 
       {loading ? (
         <p className="mt-6 text-sm text-slate-500">Checking authorization...</p>
       ) : error ? (
-        <div className="mt-6 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       ) : (
-        <div className="mt-6 rounded border border-slate-200 bg-white p-6">
+        <div className="mt-6 rounded-2xl border border-slate-200/80 bg-white p-6">
           <div className="font-mono text-sm font-medium text-slate-900">
             {adminData?.marker || 'ADMIN_PANEL_ACCESS_GRANTED'}
           </div>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-slate-500">
             {adminData?.message || 'Administrative access verified.'}
           </p>
         </div>
       )}
-    </main>
+    </div>
   );
 }

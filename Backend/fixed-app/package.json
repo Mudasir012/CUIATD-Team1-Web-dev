@@ -1,0 +1,16 @@
+{
+  "name": "fixed-employee-portal-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed": "node database/seed.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^13.2.0",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1"
+  }
+}

@@ -31,10 +31,13 @@ export const portalApi = {
       method: 'POST',
       body: JSON.stringify({ username, password }),
     }),
-  quickLogin: (username, role) =>
+  // The fixed portal verifies a real password here, so the shared UI sends one.
+  // The vulnerable portal ignores the password field and trusts the username,
+  // which is exactly what V2 demonstrates.
+  quickLogin: (username, password) =>
     request('/api/quick-login', {
       method: 'POST',
-      body: JSON.stringify({ username, role }),
+      body: JSON.stringify({ username, password }),
     }),
   me: () => request('/api/me'),
   dashboard: () => request('/api/dashboard'),

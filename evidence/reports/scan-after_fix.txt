@@ -1,0 +1,44 @@
+SECURESCAN evidence - AFTER_FIX
+Captured: 2026-11-28T08:10:14.240Z
+Target:   http://127.0.0.1:5000
+
+V1 - SQL Injection
+  Status:   NOT VULNERABLE
+  Request:  POST /api/login
+  Expected: Invalid credentials are rejected and no session is created
+  Observed: Injection rejected (login HTTP 401) and GET /api/me returned HTTP 401 with no session
+
+V2 - Authentication Bypass
+  Status:   NOT VULNERABLE
+  Request:  POST /api/quick-login
+  Expected: A request without a password is rejected and no session is created
+  Observed: Passwordless login refused (quick-login HTTP 401) and GET /api/me returned HTTP 401 with no session
+
+V3 - Privilege Escalation
+  Status:   NOT VULNERABLE
+  Request:  GET /api/admin
+  Expected: The session role from the server is enforced and a URL-supplied role is ignored
+  Observed: URL-supplied role was ignored: baseline denial HTTP 403, still HTTP 403 with ?role=admin, and ADMIN_PANEL_ACCESS_GRANTED was absent
+
+V4 - Insecure Direct Object Reference (IDOR)
+  Status:   NOT VULNERABLE
+  Request:  GET /api/profile/:id
+  Expected: Alice cannot read bob's profile record
+  Observed: Foreign profile access denied (HTTP 403); marker PROFILE-BOB-002 was not exposed
+
+V5 - Reflected Cross-Site Scripting (XSS)
+  Status:   NOT VULNERABLE
+  Request:  GET /search?q=
+  Expected: User input is HTML-escaped in the search response
+  Observed: Probe was not reflected as raw HTML (HTTP 200, escaped form present). Body sample: <!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Directory Search</title></head>
+<body>
+  <h1>Directory Search</h1>
+  <p>Results for: &lt;b id=&quot;securescan-xss-probe&quot;&gt;SE… [truncated 90 chars]
+
+Summary:
+  VULNERABLE: 0
+  NOT VULNERABLE: 5
+  INCONCLUSIVE: 0
+  ERROR: 0

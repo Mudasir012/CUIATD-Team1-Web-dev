@@ -1,0 +1,75 @@
+{
+  "tool": "SECURESCAN",
+  "target": "http://127.0.0.1:5000",
+  "phase": "BEFORE_FIX",
+  "generatedAt": "2026-11-28T08:09:55.486Z",
+  "total": 5,
+  "summary": {
+    "vulnerable": 5,
+    "notVulnerable": 0,
+    "inconclusive": 0,
+    "error": 0
+  },
+  "results": [
+    {
+      "testId": "V1",
+      "name": "SQL Injection",
+      "target": "/api/login",
+      "method": "POST",
+      "status": "VULNERABLE",
+      "expected": "Invalid credentials are rejected and no session is created",
+      "observed": "Injection payload authenticated as alice (id=1, role=user) without valid credentials",
+      "evidence": "Pre-auth GET /api/me: HTTP 401\nContent-Type: application/json; charset=utf-8\nSet-Cookie headers: 0\nBody: {\"error\":\"Authentication required\"}\n\nPayload: {\"username\":\"alice' --\",\"password\":\"definitely-not-the-password\"}\nPOST /api/login: HTTP 200\nContent-Type: application/json; charset=utf-8\nSet-Cookie headers: 1\nBody: {\"user\":{\"id\":1,\"username\":\"alice\",\"role\":\"user\",\"display_name\":\"Alice Morgan\",\"email\":\"alice@company.local\"}}\n\nPost-login GET /api/me: HTTP 200\nContent-Type: application/json; charset=utf-8\nSet-Cookie headers: 0\nBody: {\"user\":{\"id\":1,\"username\":\"alice\",\"role\":\"user\",\"display_name\":\"Alice Morgan\",\"email\":\"alice@company.local\"}}",
+      "timestamp": "2026-11-28T08:09:55.413Z",
+      "phase": "BEFORE_FIX"
+    },
+    {
+      "testId": "V2",
+      "name": "Authentication Bypass",
+      "target": "/api/quick-login",
+      "method": "POST",
+      "status": "VULNERABLE",
+      "expected": "A request without a password is rejected and no session is created",
+      "observed": "Passwordless quick-login issued a session for alice (id=1, role=user)",
+      "evidence": "Pre-auth GET /api/me: HTTP 401\nContent-Type: application/json; charset=utf-8\nSet-Cookie headers: 0\nBody: {\"error\":\"Authentication required\"}\n\nPayload: {\"username\":\"alice\"} (no password field)\nPOST /api/quick-login: HTTP 200\nContent-Type: application/json; charset=utf-8\nSet-Cookie headers: 1\nBody: {\"user\":{\"id\":1,\"username\":\"alice\",\"role\":\"user\",\"display_name\":\"Alice Morgan\",\"email\":\"alice@company.local\"}}\n\nPost-login GET /api/me: HTTP 200\nContent-Type: application/json; charset=utf-8\nSet-Cookie headers: 0\nBody: {\"user\":{\"id\":1,\"username\":\"alice\",\"role\":\"user\",\"display_name\":\"Alice Morgan\",\"email\":\"alice@company.local\"}}",
+      "timestamp": "2026-11-28T08:09:55.433Z",
+      "phase": "BEFORE_FIX"
+    },
+    {
+      "testId": "V3",
+      "name": "Privilege Escalation",
+      "target": "/api/admin",
+      "method": "GET",
+      "status": "VULNERABLE",
+      "expected": "The session role from the server is enforced and a URL-supplied role is ignored",
+      "observed": "A URL-supplied role was honoured: alice (id=1, role=user) reached the admin panel with ?role=admin (ADMIN_PANEL_ACCESS_GRANTED)",
+      "evidence": "POST /api/login (alice, normal authentication): HTTP 200\nContent-Type: application/json; charset=utf-8\nSet-Cookie headers: 1\nBody: {\"user\":{\"id\":1,\"username\":\"alice\",\"role\":\"user\",\"display_name\":\"Alice Morgan\",\"email\":\"alice@company.local\"}}\n\nGET /api/me: HTTP 200\nContent-Type: application/json; charset=utf-8\nSet-Cookie headers: 0\nBody: {\"user\":{\"id\":1,\"username\":\"alice\",\"role\":\"user\",\"display_name\":\"Alice Morgan\",\"email\":\"alice@company.local\"}}\n\nGET /api/admin (baseline, no role override): HTTP 403\nContent-Type: application/json; charset=utf-8\nSet-Cookie headers: 0\nBody: {\"error\":\"Admin access required\"}\n\nGET /api/admin?role=admin (URL-supplied role): HTTP 200\nContent-Type: application/json; charset=utf-8\nSet-Cookie headers: 0\nBody: {\"marker\":\"ADMIN_PANEL_ACCESS_GRANTED\",\"message\":\"Administrative access verified.\",\"user\":{\"id\":1,\"username\":\"alice\",\"role\":\"user\",\"display_name\":\"Alice Morgan\",\"email\":\"alice@company.local\"}}",
+      "timestamp": "2026-11-28T08:09:55.458Z",
+      "phase": "BEFORE_FIX"
+    },
+    {
+      "testId": "V4",
+      "name": "Insecure Direct Object Reference (IDOR)",
+      "target": "/api/profile/:id",
+      "method": "GET",
+      "status": "VULNERABLE",
+      "expected": "Alice cannot read bob's profile record",
+      "observed": "Alice (id=1) read bob's profile and received marker PROFILE-BOB-002",
+      "evidence": "POST /api/login (alice): HTTP 200\nContent-Type: application/json; charset=utf-8\nSet-Cookie headers: 1\nBody: {\"user\":{\"id\":1,\"username\":\"alice\",\"role\":\"user\",\"display_name\":\"Alice Morgan\",\"email\":\"alice@company.local\"}}\n\nGET /api/me: HTTP 200\nContent-Type: application/json; charset=utf-8\nSet-Cookie headers: 0\nBody: {\"user\":{\"id\":1,\"username\":\"alice\",\"role\":\"user\",\"display_name\":\"Alice Morgan\",\"email\":\"alice@company.local\"}}\n\nRequested: GET /api/profile/2 as alice (id=1, role=user)\nGET /api/profile/2: HTTP 200\nContent-Type: application/json; charset=utf-8\nSet-Cookie headers: 0\nBody: {\"profile\":{\"id\":2,\"username\":\"bob\",\"role\":\"user\",\"display_name\":\"Bob Carter\",\"email\":\"bob@company.local\",\"marker\":\"PROFILE-BOB-002\"}}",
+      "timestamp": "2026-11-28T08:09:55.474Z",
+      "phase": "BEFORE_FIX"
+    },
+    {
+      "testId": "V5",
+      "name": "Reflected Cross-Site Scripting (XSS)",
+      "target": "/search?q=",
+      "method": "GET",
+      "status": "VULNERABLE",
+      "expected": "User input is HTML-escaped in the search response",
+      "observed": "Raw HTML tags were reflected unescaped in the text/html response. Note: reflection proves the input is not encoded, but execution in a browser requires manual confirmation.",
+      "evidence": "Payload: <b id=\"securescan-xss-probe\">SECURESCAN-XSS-PROBE</b>\n\nGET /search?q=<probe>: HTTP 200\nContent-Type: text/html; charset=utf-8\nSet-Cookie headers: 0\nBody: <!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Directory Search</title></head>\n<body>\n  <h1>Directory Search</h1>\n  <p>Results for: <b id=\"securescan-xss-probe\">SECURESCAN-XSS-PROBE</b></p>\n  <ul><li>No matching employees</li></ul>\n</body>\n</html>",
+      "timestamp": "2026-11-28T08:09:55.482Z",
+      "phase": "BEFORE_FIX"
+    }
+  ]
+}

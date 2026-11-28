@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ArrowUp } from 'lucide-react';
 
 export default function SearchPage() {
-  const [query, setQuery] = useState('');
+  const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get('q') || '';
+  const [query, setQuery] = useState(initialQuery);
   const [resultHtml, setResultHtml] = useState('');
   const [error, setError] = useState('');
 
-  const handleSearch = async (e) => {
-    e.preventDefault();
+  const runSearch = async (term) => {
     setError('');
     try {
-      const res = await fetch(`/search?q=${encodeURIComponent(query)}`, {
+      const res = await fetch(`/search?q=${encodeURIComponent(term)}`, {
         credentials: 'include',
       });
       const text = await res.text();
@@ -19,53 +22,68 @@ export default function SearchPage() {
     }
   };
 
+  useEffect(() => {
+    if (initialQuery) {
+      runSearch(initialQuery);
+    }
+  }, [initialQuery]);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    runSearch(query);
+  };
+
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8">
+    <div className="mx-auto max-w-2xl">
       <h1 className="text-xl font-semibold text-slate-900">Directory Search</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-slate-500">
         Search employees by name or username.
       </p>
 
-      <form onSubmit={handleSearch} className="mt-5 flex gap-2">
+      <form
+        onSubmit={handleSearch}
+        className="mt-5 flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-2"
+      >
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search term..."
-          className="w-full max-w-md rounded border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+          className="flex-1 px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
         />
-        <button
-          type="submit"
-          className="rounded bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
-        >
-          Search
-        </button>
         {query && (
           <a
             href={`/search?q=${encodeURIComponent(query)}`}
             target="_blank"
             rel="noreferrer"
-            className="rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+            className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
-            Open raw response
+            Raw HTML
           </a>
         )}
+        <button
+          type="submit"
+          aria-label="Run search"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#111827] text-white hover:bg-slate-800"
+        >
+          <ArrowUp className="h-4 w-4" />
+        </button>
       </form>
 
       {error && (
-        <div className="mt-4 rounded border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+        <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       )}
 
       {resultHtml && (
-        <div className="mt-6 rounded border border-slate-200 bg-white p-5">
-          <div className="text-xs font-medium text-slate-500">Server response</div>
+        <div className="mt-6 rounded-2xl border border-slate-200/80 bg-white p-5">
+          <div className="text-xs font-medium text-slate-400">Server response</div>
           <pre className="mt-2 overflow-x-auto whitespace-pre-wrap font-mono text-xs text-slate-800">
             {resultHtml}
           </pre>
         </div>
       )}
-    </main>
+    </div>
   );
 }

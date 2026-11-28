@@ -1,0 +1,39 @@
+SECURESCAN evidence - BEFORE_FIX
+Captured: 2026-11-28T08:09:55.492Z
+Target:   http://127.0.0.1:5000
+
+V1 - SQL Injection
+  Status:   VULNERABLE
+  Request:  POST /api/login
+  Expected: Invalid credentials are rejected and no session is created
+  Observed: Injection payload authenticated as alice (id=1, role=user) without valid credentials
+
+V2 - Authentication Bypass
+  Status:   VULNERABLE
+  Request:  POST /api/quick-login
+  Expected: A request without a password is rejected and no session is created
+  Observed: Passwordless quick-login issued a session for alice (id=1, role=user)
+
+V3 - Privilege Escalation
+  Status:   VULNERABLE
+  Request:  GET /api/admin
+  Expected: The session role from the server is enforced and a URL-supplied role is ignored
+  Observed: A URL-supplied role was honoured: alice (id=1, role=user) reached the admin panel with ?role=admin (ADMIN_PANEL_ACCESS_GRANTED)
+
+V4 - Insecure Direct Object Reference (IDOR)
+  Status:   VULNERABLE
+  Request:  GET /api/profile/:id
+  Expected: Alice cannot read bob's profile record
+  Observed: Alice (id=1) read bob's profile and received marker PROFILE-BOB-002
+
+V5 - Reflected Cross-Site Scripting (XSS)
+  Status:   VULNERABLE
+  Request:  GET /search?q=
+  Expected: User input is HTML-escaped in the search response
+  Observed: Raw HTML tags were reflected unescaped in the text/html response. Note: reflection proves the input is not encoded, but execution in a browser requires manual confirmation.
+
+Summary:
+  VULNERABLE: 5
+  NOT VULNERABLE: 0
+  INCONCLUSIVE: 0
+  ERROR: 0

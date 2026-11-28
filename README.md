@@ -1,158 +1,266 @@
-# Build, Break & Secure — Web Security Hackathon 2026 (AI Context & Project Guide)
+# Build, Break & Secure — Employee Portal + SECURESCAN
 
-This repository is a local web security hackathon project (**Build, Break & Secure**) demonstrating the full security lifecycle:
+A local web-application security exercise demonstrating the full lifecycle:
 
-**Build → Break → Detect → Remediate → Retest**
+**Build -> Break -> Detect -> Remediate -> Retest**
 
-It consists of three interconnected local applications:
-1. **Application A — Vulnerable Employee Portal** (`http://127.0.0.1:5000`)
-2. **Application B — SECURESCAN Penetration Testing Tool** (`http://127.0.0.1:5001`, locked to `http://127.0.0.1:5000`)
-3. **Application C — Fixed Employee Portal** (`http://127.0.0.1:5000`, never run simultaneously with Application A)
+Three applications are included:
+
+| App | Role | Address |
+| --- | --- | --- |
+| `Backend/portal` | Intentionally vulnerable employee portal | `http://127.0.0.1:5000` |
+| `Backend/fixed-app` | Remediated employee portal (same API contract) | `http://127.0.0.1:5000` |
+| `Backend/pentest-tool` | **SECURESCAN** penetration testing tool | `http://127.0.0.1:5001` |
+
+The two portals never run at the same time: both bind port 5000. The scanner
+stays on port 5001 and its target is hard-coded to `http://127.0.0.1:5000`.
 
 ---
 
-## 1. Strict Folder Separation Rule
+## 1. Technology
 
-All frontend code lives in `Frontend/` and all backend code lives in `Backend/`. Do not mix them.
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 18 + Vite 6 + Tailwind CSS 4 (`Frontend/portal`, `Frontend/pentest-tool`) |
+| Backend | Node.js 24 + Express 4 |
+| Database | SQLite — `node:sqlite` in the vulnerable portal, `better-sqlite3` in the fixed app |
+| Sessions | `express-session` |
+| Password hashing | `bcryptjs` (fixed app only) |
+| Scanner HTTP | `axios`, `tough-cookie`, `axios-cookiejar-support` |
+| Reports | JSON and CSV exports |
+
+Node.js **24 or newer** is required (the vulnerable portal uses the built-in
+`node:sqlite` module). There is no `requirements.txt`: this is a Node project, so
+dependencies are declared in each `package.json` with lockfiles committed.
+
+---
+
+## 2. Folder layout
 
 ```text
-Visio Web dev/
-├── Frontend/
-│   ├── portal/                 # React + Vite + Tailwind Employee Portal UI (shared by A & C)
-│   │   ├── src/api/portalApi.js
-│   │   ├── src/components/Navbar.jsx
-│   │   ├── src/pages/          # LoginPage, DashboardPage, ProfilePage, AdminPage, SearchPage
-│   │   ├── vite.config.js      # Dev port 5173, proxies /api and /search -> 127.0.0.1:5000
-│   │   └── package.json
-│   └── pentest-tool/           # React + Vite + Tailwind SECURESCAN UI (for B)
-│       ├── src/api/scannerApi.js
-│       ├── src/components/     # StatusBadge, TestModuleRow, ComparisonTable
-│       ├── src/pages/DashboardPage.jsx
-│       ├── vite.config.js      # Dev port 5174, proxies /api -> 127.0.0.1:5001
-│       └── package.json
-├── Backend/
-│   ├── portal/                 # [TODO] Vulnerable Express + SQLite backend (port 5000)
-│   │   ├── routes/
-│   │   ├── middleware/
-│   │   └── database/
-│   ├── fixed-app/              # [TODO] Fixed Express + SQLite backend (port 5000)
-│   │   ├── routes/
-│   │   ├── middleware/
-│   │   └── database/
-│   └── pentest-tool/           # [TODO] Express + Axios + tough-cookie scanner backend (port 5001)
-│       ├── scanners/
-│       ├── services/
-│       └── routes/
-├── evidence/
-│   ├── before/                 # [TODO] Before-fix screenshots & raw outputs
-│   ├── after/                  # [TODO] After-fix screenshots & raw outputs
-│   └── reports/                # [TODO] Exported JSON & CSV reports
-├── README.md
-└── requirements.md
+Backend/
+  portal/            vulnerable Express + SQLite backend (port 5000)
+    database/        db.js, seed.js, portal.db (generated)
+    middleware/      auth.js (session-only authorization)
+    routes/          auth, admin, user
+    server.js
+  fixed-app/         remediated Express + SQLite backend (port 5000)
+    database/        db.js, seed.js, fixed.db (generated)
+    middleware/      auth.js (DB-backed role lookup)
+    routes/          auth, admin, user, search
+    server.js
+    tests/           regression.mjs (25 legitimate-use checks)
+  pentest-tool/      SECURESCAN backend (port 5001)
+    scanners/        V1-V5 modules
+    services/        httpClient.js, reportService.js
+    routes/          scanner.routes.js
+    server.js
+Frontend/
+  portal/            shared React UI for both portals (dev 5173)
+  pentest-tool/      SECURESCAN UI (dev 5174)
+evidence/
+  before/            before-fix scanner exports
+  after/             after-fix exports + regression log
+  reports/           copies of the JSON/CSV reports
+  vulnerabilities.md per-vulnerability evidence records
+  capture.mjs        evidence capture helper
 ```
 
 ---
 
-## 2. Technology Stack
+## 3. Setup
 
-| Layer | Technology | Notes |
-| --- | --- | --- |
-| Frontend Framework | React (`^18.3.1`) + React Router (`^7.1.1`) | |
-| Frontend Build Tool | Vite (`^6.0.5`) | |
-| Styling | Tailwind CSS v4 (`@tailwindcss/vite` `^4.0.0`) | Minimalist UI, zero gradients/slop |
-| Icons | Lucide React (`^0.469.0`) | |
-| Backend Runtime | Node.js (v24.19.0) + Express.js | Planned |
-| Database | SQLite via `better-sqlite3` | Separate DB files for `portal` and `fixed-app` |
-| Auth & Hashing | `express-session`, `bcryptjs` | `fixed-app` must use `bcryptjs` hashes |
-| Scanner HTTP Client | `axios`, `tough-cookie`, `axios-cookiejar-support` | Independent cookie jar per test module |
-| Reports | JSON and CSV | Served by `Backend/pentest-tool` |
-
----
-
-## 3. Current Status (What Is Done vs. What Remains)
-
-### Completed & Verified
-- Strict `Frontend/`, `Backend/`, and `evidence/` directory structure created.
-- `Frontend/portal`: Dependencies installed and UI implemented (`LoginPage`, `DashboardPage`, `ProfilePage`, `AdminPage`, `SearchPage`, `Navbar`, `portalApi.js`). Production build (`npm run build`) verified passing.
-- `Frontend/pentest-tool`: Dependencies installed and **SECURESCAN** UI implemented (`DashboardPage`, `TestModuleRow`, `ComparisonTable`, `StatusBadge`, `scannerApi.js`). Production build (`npm run build`) verified passing.
-
-### Remaining Work (Build in This Order)
-1. **`Backend/portal` (Port `5000`)**: Express server, SQLite DB + seed, session auth, and the 5 deliberate vulnerabilities (V1–V5). Serve `Frontend/portal/dist` in production or use Vite dev server on `5173`.
-2. **`Backend/pentest-tool` (Port `5001`)**: Express server, locked target `http://127.0.0.1:5000`, 5 independent scanner modules (`sqlInjection.js`, `authBypass.js`, `privilegeEscalation.js`, `idor.js`, `reflectedXss.js`) using separate `axios` + `tough-cookie` sessions, result store, and JSON/CSV export.
-3. **Before-Fix Evidence**: Run SECURESCAN against `Backend/portal`, verify all 5 report `VULNERABLE`, save exports to `evidence/before/` and `evidence/reports/`.
-4. **`Backend/fixed-app` (Port `5000`)**: Separate Express + SQLite backend with `bcryptjs` and all 5 vulnerabilities remediated while preserving legitimate user functionality. Reuses `Frontend/portal/dist`.
-5. **After-Fix Verification**: Stop `Backend/portal`, start `Backend/fixed-app` on `5000`, re-run SECURESCAN, verify all 5 report `NOT VULNERABLE`, and save exports to `evidence/after/` and `evidence/reports/`.
-
----
-
-## 4. Database & Seed Specification
-
-SQLite table `users`:
-- `id` (`INTEGER PRIMARY KEY`)
-- `username` (`TEXT UNIQUE`)
-- `password` (`TEXT`) — plaintext in `Backend/portal`, `bcryptjs` hash in `Backend/fixed-app`
-- `role` (`TEXT`)
-- `display_name` (`TEXT`)
-- `email` (`TEXT`)
-
-Seeded synthetic accounts (identical IDs in both DBs):
-- `alice` / `Alice123` / `user` (profile marker: `PROFILE-ALICE-001`)
-- `bob` / `Bob123` / `user` (profile marker: `PROFILE-BOB-002`)
-- `admin` / `Admin123` / `admin`
-
-Admin panel marker: `ADMIN_PANEL_ACCESS_GRANTED`
-
----
-
-## 5. Required API Contracts (Must Match Frontend Clients)
-
-### Employee Portal (`http://127.0.0.1:5000`)
-- `GET /api/health`
-- `POST /api/login` — `{ username, password }` (V1: SQL Injection in vulnerable app; parameterized query in fixed app)
-- `POST /api/quick-login` — `{ username, role }` (V2: skips password check & V3: trusts client `role` in vulnerable app; disabled or strictly verified in fixed app)
-- `GET /api/me` — returns current authenticated user `{ user: { id, username, role, display_name, email } }`
-- `GET /api/dashboard` — returns `{ user }`
-- `GET /api/admin` — returns `{ marker: "ADMIN_PANEL_ACCESS_GRANTED", message }` for admins (403 otherwise)
-- `GET /api/profile/:id` — returns `{ profile: { id, username, role, display_name, email, marker } }` (V4: missing ownership check in vulnerable app; enforced in fixed app)
-- `GET /search?q=` — returns HTML response (V5: unescaped reflection in vulnerable app; HTML-escaped in fixed app)
-- `POST /api/logout`
-
-### SECURESCAN (`http://127.0.0.1:5001`)
-- `GET /api/health` — must return `{ ok: true, targetReachable: boolean }`
-- `GET /api/tests` — returns `{ tests: [...] }`
-- `POST /api/tests/:id/run` (`V1`–`V5`) — body `{ phase: "BEFORE_FIX" | "AFTER_FIX" }`, returns `{ result }`
-- `POST /api/tests/run-all` — body `{ phase }`, returns `{ results: [...] }`
-- `GET /api/results` — returns `{ results: [...] }`
-- `GET /api/reports/json` — downloads JSON report
-- `GET /api/reports/csv` — downloads CSV report
-
-Standardized result object returned by every scanner module:
-```json
-{
-  "testId": "V1",
-  "name": "SQL Injection",
-  "target": "/api/login",
-  "method": "POST",
-  "status": "VULNERABLE",
-  "expected": "Invalid credentials rejected",
-  "observed": "Unexpected authenticated identity",
-  "evidence": "Actual observed HTTP response evidence",
-  "timestamp": "2026-11-28T06:30:00.000Z",
-  "phase": "BEFORE_FIX"
-}
-```
-Allowed `status` values: `"VULNERABLE"`, `"NOT VULNERABLE"`, `"INCONCLUSIVE"`, `"ERROR"`.
-
----
-
-## 6. Running the Frontends Now (Development)
+Install dependencies once per backend and frontend:
 
 ```powershell
-# Employee Portal UI (http://localhost:5173)
-cd "Frontend/portal"
-npm run dev
-
-# SECURESCAN UI (http://localhost:5174)
-cd "Frontend/pentest-tool"
-npm run dev
+cd Backend/portal;      npm install
+cd Backend/fixed-app;   npm install
+cd Backend/pentest-tool; npm install
+cd Frontend/portal;     npm install
+cd Frontend/pentest-tool; npm install
 ```
+
+The portals serve the production build in `Frontend/portal/dist`. Rebuild it
+after changing the shared UI:
+
+```powershell
+cd Frontend/portal
+npm run build
+```
+
+> Note on `better-sqlite3`: version 13.x ships prebuilt binaries for Node 24.
+> If `npm install` ever falls back to `node-gyp` and fails, delete
+> `node_modules` and `package-lock.json` in `Backend/fixed-app`, then reinstall.
+
+---
+
+## 4. Seed / reset
+
+Each backend has its own database and a repeatable seed script. Passwords are
+stored in plaintext in the vulnerable portal (deliberately) and as bcrypt hashes
+in the fixed app.
+
+```powershell
+cd Backend/portal;    npm run seed     # creates/refreshes database/portal.db
+cd Backend/fixed-app; npm run seed     # creates/refreshes database/fixed.db
+```
+
+The server also seeds on startup, so a fresh clone starts with known accounts.
+
+---
+
+## 5. Run commands
+
+Run **one portal at a time** on port 5000, plus the scanner on 5001.
+
+```powershell
+# Terminal 1 - vulnerable portal
+cd Backend/portal
+npm start
+
+# Terminal 2 - scanner
+cd Backend/pentest-tool
+npm start
+```
+
+To test the fixed version, stop the vulnerable portal (`Ctrl+C`) and start:
+
+```powershell
+cd Backend/fixed-app
+npm start
+```
+
+Optional dev servers (hot reload):
+
+```powershell
+cd Frontend/portal;      npm run dev   # http://localhost:5173 -> proxies /api to :5000
+cd Frontend/pentest-tool; npm run dev   # http://localhost:5174 -> proxies /api to :5001
+```
+
+Or use the built tool directly at `http://127.0.0.1:5001`.
+
+---
+
+## 6. Dummy accounts
+
+All accounts are fictional and local to this exercise.
+
+| Username | Password | Role | Profile marker |
+| --- | --- | --- | --- |
+| alice | `Alice123` | user | `PROFILE-ALICE-001` |
+| bob | `Bob123` | user | `PROFILE-BOB-002` |
+| admin | `Admin123` | admin | — |
+
+Admin panel marker: `ADMIN_PANEL_ACCESS_GRANTED`.
+
+---
+
+## 7. Test inputs used by the scanner
+
+| ID | Vulnerability | Route | Input |
+| --- | --- | --- | --- |
+| V1 | SQL Injection | `POST /api/login` | `username = alice' --`, `password = definitely-not-the-password` |
+| V2 | Authentication Bypass | `POST /api/quick-login` | `{"username":"alice"}` (no password) |
+| V3 | Privilege Escalation | `GET /api/admin` | log in as alice normally, then `?role=admin` |
+| V4 | IDOR | `GET /api/profile/:id` | log in as alice (id 1), request `/api/profile/2` |
+| V5 | Reflected XSS | `GET /search?q=` | `<b id="securescan-xss-probe">SECURESCAN-XSS-PROBE</b>` |
+
+Results use the labels `VULNERABLE`, `NOT VULNERABLE`, `INCONCLUSIVE`, `ERROR`.
+Findings are confirmed against server state (session identity, seeded markers,
+response body), never a bare HTTP status code.
+
+The inputs above are the defaults. Each module's detail page under `/modules/:id`
+also lets you override the fields that check needs (username, password, role,
+profile ID, search marker). Values are string-only, length-capped and whitelisted;
+the target URL is not configurable.
+
+---
+
+## 8. SECURESCAN API
+
+All under port 5001:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/health` | `{ ok, targetReachable }` |
+| GET | `/api/tests` | metadata for V1-V5 |
+| POST | `/api/tests/:id/run` | run one test, body `{ phase }` |
+| POST | `/api/tests/run-all` | run all five, body `{ phase }` |
+| GET | `/api/results` | recorded results, newest first |
+| GET | `/api/reports/json` | download JSON report |
+| GET | `/api/reports/csv` | download CSV report |
+
+`phase` is `BEFORE_FIX` or `AFTER_FIX`. Every scanner module uses its own cookie
+jar, a short timeout, no redirect following and a small, fixed request count.
+
+---
+
+## 9. Reproducing the evidence
+
+```powershell
+# 1. Vulnerable portal on :5000 and scanner on :5001
+node evidence/capture.mjs BEFORE_FIX evidence/before
+
+# 2. Stop the vulnerable portal, start Backend/fixed-app on :5000
+node evidence/capture.mjs AFTER_FIX evidence/after
+
+# 3. Legitimate-use regression on the fixed app
+cd Backend/fixed-app
+node tests/regression.mjs
+```
+
+`evidence/vulnerabilities.md` maps each finding to its route, input, observed
+result, remediation (file/function and control) and after-fix regression check.
+
+Keep the scanner process alive between the two captures if you want the UI's
+before/after comparison table to show both phases; its result store is in memory.
+
+---
+
+## 10. What was fixed
+
+| ID | Root cause in `Backend/portal` | Fix in `Backend/fixed-app` |
+| --- | --- | --- |
+| V1 | Login builds SQL by concatenation | Parameterized lookup + `bcrypt.compare`; generic error |
+| V2 | `quick-login` never checks a password | Requires username **and** bcrypt-verified password |
+| V3 | Admin route trusts `?role=` | Role re-read from SQLite every request (`loadSessionUser` + `requireAdmin`) |
+| V4 | Profile route has no ownership check | Owner or database-confirmed admin only, otherwise 403 |
+| V5 | Search interpolates `q` into HTML | `escapeHtml()` on the query and all rendered values; `nosniff` + CSP |
+
+Additional hardening: session id rotation on login, session secret read from
+`SESSION_SECRET` when set, session stores only the user id, and the scanner does
+not follow redirects.
+
+Routes from the brief (`POST /login`, `POST /quick-login`, `POST /logout`,
+`GET /dashboard`, `GET /admin`, `GET /profile/:id`, `GET /search`) all work; the
+JSON API mirrors them under `/api`.
+
+---
+
+## 11. Known limitations
+
+- Sessions use Express's in-memory store; restarting a portal logs everyone out.
+- Plain HTTP on loopback, so the session cookie is not marked `Secure`.
+- SQLite files (`*.db`) are generated locally and excluded from the submission ZIP.
+- Scanner payloads are fixed, not user-supplied, to keep the request set bounded;
+  the UI reports the exact input used for every run.
+- Only the five required vulnerability classes are assessed. Passing them does not
+  mean the portal is production-secure.
+
+---
+
+## 12. Packaging a submission
+
+```powershell
+node scripts/package-submission.mjs <TeamID>
+```
+
+Produces `submission/<TeamID>_WebSecurity.zip` containing `vulnerable_app/`,
+`fixed_app/`, `pentest_tool/`, `evidence/` and `README.md`. Dependencies and
+generated databases are excluded; run `npm install` in each app after extracting.
+
+Inside the archive each app keeps the repository layout, e.g.
+`vulnerable_app/Backend/portal` plus `vulnerable_app/Frontend/portal`, so the run
+commands in section 5 apply from inside that app folder. The shared UI is copied
+into both `vulnerable_app/` and `fixed_app/` so each is self-contained. The
+generated `submission/` directory and the ZIP itself are not part of the archive.
